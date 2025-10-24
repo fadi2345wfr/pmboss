@@ -97,6 +97,33 @@ def print_progress(text: str, percentage: int = 0):
 
 
 # ============================================
+# Output Redirection
+# ============================================
+
+class Tee:
+    """Redirects print output to a file and the console."""
+    def __init__(self, original_stdout, filename):
+        self.original_stdout = original_stdout
+        self.file = open(filename, 'w', encoding='utf-8')
+
+    def write(self, text):
+        self.original_stdout.write(text)
+        self.file.write(text)
+        self.flush()
+
+    def flush(self):
+        self.original_stdout.flush()
+        self.file.flush()
+
+    def close(self):
+        if sys.stdout is self:
+            sys.stdout = self.original_stdout
+        if self.file:
+            self.file.close()
+            self.file = None
+
+
+# ============================================
 # Konfigurations-Manager
 # ============================================
 
@@ -1710,7 +1737,11 @@ def main():
 
 
 if __name__ == "__main__":
+    original_stdout = sys.stdout
+    tee = None
     try:
+        tee = Tee(original_stdout, 'Vati bratan.txt')
+        sys.stdout = tee
         main()
     except KeyboardInterrupt:
         print()
@@ -1722,4 +1753,7 @@ if __name__ == "__main__":
         import traceback
         traceback.print_exc()
         sys.exit(1)
+    finally:
+        if tee:
+            tee.close()
 
